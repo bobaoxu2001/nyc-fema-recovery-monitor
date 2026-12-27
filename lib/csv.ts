@@ -1,11 +1,13 @@
 import { projectDisplayId } from "./expand";
 import type { Project, ProjectFlag } from "./types";
 
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
+// Spreadsheet consumers interpret formulas even inside quoted CSV text.
+// Keep genuine negative amounts numeric and distinguish null from zero.
+export function csvEscape(value: number | string | null): string {
+  if (value == null) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  const text = /^\s*[=+@-]/.test(value) ? "'" + value : value;
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
 }
 
 export function projectsToCsv(
@@ -35,35 +37,23 @@ export function projectsToCsv(
     const flags = (flagsById[project.id] || []).map((flag) => flag.label).join("; ");
     const row = [
       projectDisplayId(project),
-      project.gmProjectId == null ? "" : String(project.gmProjectId),
-      project.pwNumber == null ? "" : String(project.pwNumber),
+      project.gmProjectId,
+      project.pwNumber,
       project.title,
       project.applicantId,
       project.applicantName,
-      String(project.disasterNumber),
+      project.disasterNumber,
       project.disasterTitle,
       project.category,
       project.county,
-      project.federalShare == null ? "" : String(project.federalShare),
-      project.projectAmount == null ? "" : String(project.projectAmount),
-      project.totalObligated == null ? "" : String(project.totalObligated),
+      project.federalShare,
+      project.projectAmount,
+      project.totalObligated,
       project.declarationDate || "",
       project.nycRelated ? "yes" : "no",
       flags,
     ];
-    lines.push(row.map((value) => csvEscape(value)).join(","));
+    lines.push(row.map(csvEscape).join(","));
   }
   return lines.join("\n");
-}
-
-export function downloadCsv(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

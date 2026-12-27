@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { downloadCsv, projectsToCsv } from "@/lib/csv";
+import { downloadCsv } from "@/lib/download";
+import { projectsToCsv } from "@/lib/csv";
 import { projectDisplayId } from "@/lib/expand";
 import { formatCompactUsd, formatCount, formatDate } from "@/lib/format";
 import type { Project, ProjectFlag } from "@/lib/types";
