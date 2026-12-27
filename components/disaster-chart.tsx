@@ -74,8 +74,8 @@ export function DisasterChart({ rows }: { rows: NamedTotal[] }) {
               fill="#1a3654"
               radius={[0, 2, 2, 0]}
               cursor="pointer"
-              onClick={(item) => {
-                const key = (item as NamedTotal).key;
+              onClick={(_bar, index) => {
+                const key = data[index]?.key;
                 if (key) setFilters({ disaster: key });
               }}
             />

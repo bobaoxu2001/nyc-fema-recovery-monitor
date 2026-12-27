@@ -65,8 +65,8 @@ export function CategoryChart({ rows, interactive = true }: { rows: NamedTotal[]
               cursor={interactive ? "pointer" : "default"}
               onClick={
                 interactive
-                  ? (item) => {
-                      const name = (item as NamedTotal).name;
+                  ? (_bar, index) => {
+                      const name = rows[index]?.name;
                       if (name) setFilters({ category: name });
                     }
                   : undefined
