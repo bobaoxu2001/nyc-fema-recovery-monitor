@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - name: Install locked web dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check TypeScript and Python sources
+        run: |
+          npm run lint
+          npm run typecheck
+          python -m compileall -q scripts tests
+      - name: Test the dashboard and data pipeline without refreshing FEMA data
+        run: npm test
+      - name: Build against the checked-in snapshot with local font fixtures
+        run: |
+          export NEXT_FONT_GOOGLE_MOCKED_RESPONSES="$RUNNER_TEMP/font-fixtures.json"
+          cat > "$NEXT_FONT_GOOGLE_MOCKED_RESPONSES" <<'JSON'
+          {
+            "https://fonts.googleapis.com/css2?family=Fraunces:wght@100..900&display=swap": "@font-face { font-family: 'Fraunces'; src: local('Georgia'); }",
+            "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap": "@font-face { font-family: 'IBM Plex Sans'; src: local('Arial'); }"
+          }
+          JSON
+          npm run build
